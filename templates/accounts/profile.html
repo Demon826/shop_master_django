@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Личный кабинет | ShopMaster{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Левая колонка: Визитка пользователя и навигация -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 text-center p-4 bg-white mb-4">
+            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm" style="width: 80px; height: 80px; font-size: 2rem; font-weight: 700;">
+                {{ user.first_name|first|default:user.username|first|upper }}
+            </div>
+            <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+            <p class="text-muted small mb-3">{{ user.email|default:"Email не указан" }}</p>
+
+            <div class="row g-2 pt-3 border-top text-center">
+                <div class="col-6 border-end">
+                    <span class="d-block fs-4 fw-bold text-dark">{{ orders.count }}</span>
+                    <span class="text-muted small">Заказов</span>
+                </div>
+                <div class="col-6">
+                    <a href="{% url 'catalog:wishlist_list' %}" class="text-decoration-none text-dark">
+                        <span class="d-block fs-4 fw-bold text-danger">{{ wishlist_count|default:0 }}</span>
+                        <span class="text-muted small">В избранном</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладки личного кабинета -->
+        <div class="list-group shadow-sm rounded-4 border-0 overflow-hidden">
+            <button class="list-group-item list-group-item-action active py-3 px-4 border-0 d-flex align-items-center gap-2 fw-semibold" id="tab-orders-btn" data-bs-toggle="list" data-bs-target="#tab-orders">
+                <i class="bi bi-box-seam fs-5"></i> История заказов
+            </button>
+            <button class="list-group-item list-group-item-action py-3 px-4 border-0 d-flex align-items-center gap-2 fw-semibold" id="tab-profile-btn" data-bs-toggle="list" data-bs-target="#tab-profile">
+                <i class="bi bi-person-gear fs-5"></i> Личные данные
+            </button>
+            <a href="{% url 'catalog:wishlist_list' %}" class="list-group-item list-group-item-action py-3 px-4 border-0 d-flex align-items-center gap-2 fw-semibold text-danger">
+                <i class="bi bi-heart fs-5"></i> Избранные товары
+            </a>
+        </div>
+    </div>
+
+    <!-- Правая колонка: Содержимое вкладок -->
+    <div class="col-lg-8">
+        <div class="tab-content">
+            
+            <!-- Вкладка 1: История заказов -->
+            <div class="tab-pane fade show active" id="tab-orders">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold mb-0">Мои заказы</h4>
+                    <span class="badge bg-secondary rounded-pill px-3 py-2">Всего: {{ orders.count }}</span>
+                </div>
+
+                {% if orders %}
+                    <div class="accordion d-flex flex-column gap-3" id="ordersAccordion">
+                        {% for order in orders %}
+                            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                                <div class="card-header bg-white p-3 border-0">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <span class="fw-bold text-dark fs-6 me-2">Заказ #{{ order.id }}</span>
+                                            <span class="text-muted small">{{ order.created|date:"d.m.Y H:i" }}</span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-3">
+                                            {% if order.paid %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                                                    <i class="bi bi-check2-circle me-1"></i> Оплачен
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill">
+                                                    <i class="bi bi-hourglass-split me-1"></i> В обработке
+                                                </span>
+                                            {% endif %}
+                                            <span class="fw-bold fs-6">{{ order.get_total_cost }} ₽</span>
+                                            <button class="btn btn-sm btn-light border rounded-circle" type="button" data-bs-toggle="collapse" data-bs-target="#order-collapse-{{ order.id }}">
+                                                <i class="bi bi-chevron-down"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="order-collapse-{{ order.id }}" class="collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#ordersAccordion">
+                                    <div class="card-body border-top bg-light-subtle p-3">
+                                        <h6 class="small fw-bold text-muted text-uppercase mb-2">Состав заказа:</h6>
+                                        <ul class="list-group list-group-flush rounded-3 border mb-3">
+                                            {% for item in order.items.all %}
+                                                <li class="list-group-item d-flex justify-content-between align-items-center bg-white py-2">
+                                                    <div class="d-flex align-items-center gap-3">
+                                                        {% if item.product.image %}
+                                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" style="width: 40px; height: 40px; object-fit: contain;">
+                                                        {% else %}
+                                                            <i class="bi bi-box text-muted fs-4"></i>
+                                                        {% endif %}
+                                                        <div>
+                                                            <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none text-dark fw-medium small d-block">
+                                                                {{ item.product.name }}
+                                                            </a>
+                                                            <small class="text-muted">{{ item.quantity }} шт. × {{ item.price }} ₽</small>
+                                                        </div>
+                                                    </div>
+                                                    <span class="fw-bold small">{{ item.get_cost }} ₽</span>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                        
+                                        <div class="row g-2 small text-secondary">
+                                            <div class="col-md-6">
+                                                <strong>Получатель:</strong> {{ order.first_name }} {{ order.last_name }}<br>
+                                                <strong>Телефон:</strong> {{ order.phone }}
+                                            </div>
+                                            <div class="col-md-6">
+                                                <strong>Адрес доставки:</strong> {{ order.address }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                        <i class="bi bi-bag-x display-2 text-muted mb-3"></i>
+                        <h5>У вас пока нет заказов</h5>
+                        <p class="text-muted small">Перейдите в каталог и оформите свой первый заказ</p>
+                        <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-sm px-4 mx-auto">Перейти к покупкам</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Вкладка 2: Редактирование профиля -->
+            <div class="tab-pane fade" id="tab-profile">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                    <h4 class="fw-bold mb-4">Личные данные</h4>
+                    <form method="post" action="">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-muted">Имя</label>
+                                {{ form.first_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-muted">Фамилия</label>
+                                {{ form.last_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-muted">Email</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-muted">Номер телефона</label>
+                                {{ form.phone }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold text-muted">Адрес доставки по умолчанию</label>
+                                {{ form.address }}
+                            </div>
+                            <div class="col-12 pt-2">
+                                <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                    Сохранить изменения
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

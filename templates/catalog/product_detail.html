@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} | ShopMaster{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'catalog:product_list' %}" class="text-decoration-none">Главная</a></li>
+        <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}" class="text-decoration-none">{{ product.category.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-5">
+    <!-- Изображение -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden position-relative p-4 bg-white text-center">
+            <button class="btn-wishlist {% if is_favorite %}active{% endif %}" 
+                    data-product-id="{{ product.id }}" 
+                    title="В избранное">
+                <i class="bi {% if is_favorite %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+            </button>
+            <div class="d-flex align-items-center justify-content-center" style="min-height: 380px;">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid" style="max-height: 350px; object-fit: contain;">
+                {% else %}
+                    <i class="bi bi-box-seam text-muted display-1"></i>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Информация -->
+    <div class="col-lg-6">
+        <div class="d-flex flex-column h-100">
+            <span class="badge bg-light text-primary border align-self-start mb-2 px-3 py-2 fs-6">{{ product.category.name }}</span>
+            <h1 class="fw-bold mb-2">{{ product.name }}</h1>
+
+            <!-- Рейтинг -->
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div class="text-warning fs-5">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= product.get_avg_rating %}
+                            <i class="bi bi-star-fill"></i>
+                        {% else %}
+                            <i class="bi bi-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="fw-bold fs-6">{{ product.get_avg_rating }}</span>
+                <span class="text-muted small">({{ product.get_reviews_count }} отзывов)</span>
+            </div>
+
+            <div class="fs-2 fw-bold text-dark my-3">{{ product.price }} ₽</div>
+
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted text-uppercase small">Описание</h6>
+                <p class="text-secondary leading-relaxed">{{ product.description|linebreaks|default:"Описание скоро появится." }}</p>
+            </div>
+
+            <!-- Добавление в корзину -->
+            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="mt-auto">
+                {% csrf_token %}
+                <div class="d-flex align-items-center gap-3">
+                    <div class="input-group" style="width: 130px;">
+                        <span class="input-group-text bg-light border-0">Кол-во</span>
+                        <input type="number" name="quantity" class="form-control text-center" value="1" min="1" max="99">
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-lg flex-grow-1 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-cart-plus-fill"></i> В корзину
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Отзывы -->
+<div class="row mt-5 pt-4 border-top">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold mb-0">Отзывы покупателей</h3>
+            <span class="badge bg-secondary rounded-pill px-3 py-2">Всего: {{ reviews.count }}</span>
+        </div>
+
+        {% for review in reviews %}
+            <div class="card border-0 shadow-sm rounded-3 mb-3 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center fw-bold text-primary" style="width: 40px; height: 40px;">
+                            {{ review.user.username|first|upper }}
+                        </div>
+                        <div>
+                            <strong class="d-block text-dark">{{ review.user.username }}</strong>
+                            <small class="text-muted">{{ review.created|date:"d E Y, H:i" }}</small>
+                        </div>
+                    </div>
+                    <div class="text-warning">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= review.rating %}
+                                <i class="bi bi-star-fill"></i>
+                            {% else %}
+                                <i class="bi bi-star text-muted opacity-25"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <p class="text-secondary mb-0 mt-1">{{ review.comment|linebreaksbr }}</p>
+            </div>
+        {% empty %}
+            <div class="text-center py-5 bg-white rounded-4 shadow-sm">
+                <i class="bi bi-chat-square-dots display-3 text-muted"></i>
+                <h5 class="mt-3 text-secondary">У этого товара пока нет отзывов</h5>
+                <p class="text-muted small">Станьте первым, кто оставит свой отзыв!</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Форма отзыва -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 100px;">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pencil-square text-primary me-2"></i> Оставить отзыв</h5>
+
+            {% if user.is_authenticated %}
+                {% if user_has_reviewed %}
+                    <div class="alert alert-info border-0 rounded-3 mb-0">
+                        <i class="bi bi-check-circle-fill me-2"></i> Вы уже оставили отзыв к этому товару.
+                    </div>
+                {% else %}
+                    <form method="post" action="" id="reviewForm">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-semibold d-block mb-1">Ваша оценка:</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="modern-star-rating" id="starRatingGroup">
+                                    <i class="bi bi-star-fill star-btn active" data-value="5" title="5 — Отлично"></i>
+                                    <i class="bi bi-star-fill star-btn" data-value="4" title="4 — Хорошо"></i>
+                                    <i class="bi bi-star-fill star-btn" data-value="3" title="3 — Нормально"></i>
+                                    <i class="bi bi-star-fill star-btn" data-value="2" title="2 — Плохо"></i>
+                                    <i class="bi bi-star-fill star-btn" data-value="1" title="1 — Ужасно"></i>
+                                </div>
+                                <span id="ratingDescription" class="small fw-semibold text-warning">Отлично (5/5)</span>
+                            </div>
+                            {{ form.rating }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-muted fw-semibold">Ваш отзыв:</label>
+                            {{ form.comment }}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2 mt-2">
+                            Опубликовать отзыв
+                        </button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-4 bg-light rounded-3">
+                    <p class="text-muted mb-3">Чтобы оставить отзыв, необходимо войти в свой аккаунт</p>
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-dark btn-sm px-4">Войти на сайт</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const starGroup = document.getElementById('starRatingGroup');
+    const ratingInput = document.getElementById('id_rating_input');
+    const ratingDesc = document.getElementById('ratingDescription');
+    
+    if (starGroup && ratingInput) {
+        const stars = Array.from(starGroup.querySelectorAll('.star-btn'));
+        const labels = {
+            '1': 'Ужасно (1/5)',
+            '2': 'Плохо (2/5)',
+            '3': 'Нормально (3/5)',
+            '4': 'Хорошо (4/5)',
+            '5': 'Отлично (5/5)'
+        };
+
+        const highlightStars = (val) => {
+            stars.forEach(s => {
+                if (parseInt(s.dataset.value) <= parseInt(val)) {
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                }
+            });
+            if (ratingDesc) ratingDesc.textContent = labels[val] || '';
+        };
+
+        // Устанавливаем начальное значение (5)
+        highlightStars(ratingInput.value || 5);
+
+        stars.forEach(star => {
+            star.addEventListener('mouseenter', () => highlightStars(star.dataset.value));
+            star.addEventListener('click', () => {
+                ratingInput.value = star.dataset.value;
+                highlightStars(star.dataset.value);
+            });
+        });
+
+        starGroup.addEventListener('mouseleave', () => {
+            highlightStars(ratingInput.value || 5);
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Оформление заказа | ShopMaster{% endblock %}
+
+{% block content %}
+<h3 class="mb-4">Оформление заказа</h3>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="card-title mb-3">Данные получателя</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Имя</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Фамилия</label>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Электронная почта</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Телефон</label>
+                        {{ form.phone }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Адрес доставки</label>
+                        {{ form.address }}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Подтвердить и заказать</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="card-title mb-3">Состав заказа</h5>
+            <ul class="list-group list-group-flush mb-3">
+                {% for item in cart %}
+                    <li class="list-group-item d-flex justify-content-between lh-sm px-0">
+                        <div>
+                            <h6 class="my-0">{{ item.product.name }}</h6>
+                            <small class="text-muted">{{ item.quantity }} шт. × {{ item.price }} ₽</small>
+                        </div>
+                        <span class="text-muted">{{ item.total_price }} ₽</span>
+                    </li>
+                {% endfor %}
+                <li class="list-group-item d-flex justify-content-between px-0 pt-3 fw-bold fs-5">
+                    <span>Итого к оплате:</span>
+                    <span class="text-primary">{{ cart.get_total_price }} ₽</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

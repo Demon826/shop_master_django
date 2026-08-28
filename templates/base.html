@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}ShopMaster | Интернет-магазин{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+    <!-- Навбар -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-2 py-lg-3">
+        <div class="container">
+            <!-- Логотип -->
+            <a class="navbar-brand brand-logo fs-3 me-2" href="{% url 'catalog:product_list' %}">
+                <i class="bi bi-bag-heart-fill"></i> ShopMaster
+            </a>
+
+            <!-- Мобильный блок быстрых кнопок -->
+            <div class="d-flex align-items-center gap-1 d-lg-none ms-auto me-2">
+                <a href="{% url 'catalog:wishlist_list' %}" class="btn btn-outline-light border-0 position-relative p-2" title="Избранное">
+                    <i class="bi bi-heart fs-5"></i>
+                    <span id="wishlist-count-badge-mob" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger fw-bold {% if not user.is_authenticated or not user.wishlist_items.count %}d-none{% endif %}">
+                        {% if user.is_authenticated %}{{ user.wishlist_items.count }}{% else %}0{% endif %}
+                    </span>
+                </a>
+                <a href="{% url 'cart:cart_detail' %}" class="btn btn-outline-light border-0 position-relative p-2" title="Корзина">
+                    <i class="bi bi-cart3 fs-5"></i>
+                    <span id="cart-count-badge-mob" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark fw-bold {% if cart|length == 0 %}d-none{% endif %}">
+                        {{ cart|length }}
+                    </span>
+                </a>
+            </div>
+
+            <!-- Бургер -->
+            <button class="navbar-toggler border-0 p-2 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navContent" aria-controls="navContent" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list fs-2 text-white"></i>
+            </button>
+
+            <!-- Раскрывающееся меню -->
+            <div class="collapse navbar-collapse" id="navContent">
+                <!-- Поиск -->
+                <form class="d-flex mx-auto my-3 my-lg-0 w-100 w-lg-50 search-form-wrapper" method="get" action="{% url 'catalog:product_list' %}">
+                    <div class="input-group">
+                        <input class="form-control search-input" type="search" name="q" placeholder="Поиск товаров..." value="{{ query|default:'' }}">
+                        <button class="btn search-btn px-3 px-md-4" type="submit"><i class="bi bi-search"></i></button>
+                    </div>
+                </form>
+
+                <!-- Список навигации (без верхней рамки) -->
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pt-2 pt-lg-0 border-0">
+                    <!-- Избранное для десктопа -->
+                    <li class="nav-item d-none d-lg-block">
+                        <a href="{% url 'catalog:wishlist_list' %}" class="btn btn-outline-light border-0 position-relative py-2 px-3" title="Избранное">
+                            <i class="bi bi-heart fs-5"></i>
+                            <span id="wishlist-count-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger fw-bold {% if not user.is_authenticated or not user.wishlist_items.count %}d-none{% endif %}">
+                                {% if user.is_authenticated %}{{ user.wishlist_items.count }}{% else %}0{% endif %}
+                            </span>
+                        </a>
+                    </li>
+                    <!-- Корзина для десктопа -->
+                    <li class="nav-item d-none d-lg-block">
+                        <a href="{% url 'cart:cart_detail' %}" class="btn btn-outline-light border-0 position-relative py-2 px-3" title="Корзина">
+                            <i class="bi bi-cart3 fs-5"></i>
+                            <span id="cart-count-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark fw-bold {% if cart|length == 0 %}d-none{% endif %}">
+                                {{ cart|length }}
+                            </span>
+                        </a>
+                    </li>
+
+                    <!-- Авторизация / Профиль -->
+                    {% if user.is_authenticated %}
+                        <li class="nav-item dropdown user-dropdown-container">
+                            <a class="nav-link user-dropdown-toggle text-white d-flex align-items-center justify-content-between justify-content-lg-start gap-2 py-2 px-3" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-person-circle fs-5"></i>
+                                    <span>{{ user.username }}</span>
+                                </div>
+                                <i class="bi bi-chevron-down user-arrow"></i>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 user-dropdown-menu">
+                                <li><a class="dropdown-item py-2" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i> Профиль и заказы</a></li>
+                                <li><a class="dropdown-item py-2" href="{% url 'catalog:wishlist_list' %}"><i class="bi bi-heart me-2 text-danger"></i> Избранное</a></li>
+                                {% if user.is_staff %}
+                                    <li><a class="dropdown-item py-2" href="{% url 'admin:index' %}" target="_blank"><i class="bi bi-speedometer2 me-2"></i> Админ-панель</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="{% url 'accounts:logout' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger py-2"><i class="bi bi-box-arrow-right me-2"></i> Выйти</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link text-white fw-medium py-2" href="{% url 'accounts:login' %}">Войти</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm w-100 px-3 py-2 fw-semibold" href="{% url 'accounts:register' %}">Регистрация</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Сообщения Django -->
+    <div class="container mt-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Основной контент -->
+    <main class="container my-3 my-md-4 flex-grow-1 fade-in-up">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-white text-center py-4 mt-auto border-top border-secondary">
+        <div class="container px-3">
+            <p class="mb-0 text-muted small">&copy; 2026 ShopMaster. Полноценная архитектура интернет-магазина на Django.</p>
+        </div>
+    </footer>
+
+    <!-- Контейнер для Toast -->
+    <div class="toast-container-custom"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>
